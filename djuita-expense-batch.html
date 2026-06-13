@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Batch Form Pengeluaran — House of Djuita</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#ffffff;font-family:'DM Mono',monospace;}
+
+/* ── Generator UI ── */
+.generator{
+  max-width:680px;margin:0 auto;padding:24px 16px;
+}
+.gen-title{
+  font-family:'Instrument Serif',serif;font-style:italic;
+  font-size:24px;color:#1a1a1a;margin-bottom:4px;
+}
+.gen-sub{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#888;margin-bottom:20px;}
+.gen-card{
+  background:white;border-radius:4px;padding:20px;
+  border:1px solid #ddd;margin-bottom:16px;
+}
+.gen-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.gen-field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px;}
+.gen-label{font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:#888;}
+.gen-input, .gen-select{
+  border:1.5px solid #d0ccc4;border-radius:4px;padding:8px 10px;
+  font-family:'DM Mono',monospace;font-size:13px;color:#1a1a1a;
+  background:white;width:100%;
+}
+.gen-input:focus,.gen-select:focus{outline:none;border-color:#8b6914;}
+.gen-btn{
+  background:#1a1a1a;color:white;border:none;border-radius:4px;
+  padding:11px 24px;font-family:'DM Mono',monospace;font-size:12px;
+  letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;
+  transition:background 0.15s;
+}
+.gen-btn:hover{background:#444;}
+.gen-btn.ghost{background:transparent;color:#888;border:1.5px solid #ccc;}
+.gen-info{font-size:10px;color:#aaa;margin-top:6px;}
+.preview-count{
+  font-size:13px;color:#8b6914;font-weight:500;margin-top:4px;
+}
+.progress-bar{
+  height:3px;background:#e0dcda;border-radius:2px;margin:12px 0 8px;overflow:hidden;
+}
+.progress-fill{height:100%;background:#8b6914;border-radius:2px;width:0%;transition:width 0.3s;}
+
+/* ── Print pages ── */
+@media screen {
+  .forms-container{display:none;}
+  .forms-container.visible{display:block;}
+}
+
+.form-page{
+  width:210mm;min-height:297mm;background:white;
+  margin:0 auto 2px;padding:10mm 12mm;
+  position:relative;page-break-after:always;
+}
+
+/* OCR anchor corners */
+.anchor{position:absolute;width:13px;height:13px;}
+.anchor.tl{top:5.5mm;left:5.5mm;border-top:3px solid #000;border-left:3px solid #000;}
+.anchor.tr{top:5.5mm;right:5.5mm;border-top:3px solid #000;border-right:3px solid #000;}
+.anchor.bl{bottom:5.5mm;left:5.5mm;border-bottom:3px solid #000;border-left:3px solid #000;}
+.anchor.br{bottom:5.5mm;right:5.5mm;border-bottom:3px solid #000;border-right:3px solid #000;}
+
+/* Header */
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #1a1a1a;padding-bottom:7px;margin-bottom:8px;}
+.brand{font-family:'Instrument Serif',serif;font-style:italic;font-size:20px;line-height:1;}
+.brand-sub{font-size:6.5px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin-top:2px;}
+.hdr-right{display:flex;gap:8px;align-items:flex-start;}
+.qr-zone{width:26mm;height:26mm;border:1.5px solid #1a1a1a;display:flex;flex-direction:column;align-items:center;justify-content:center;background:white;}
+.qr-zone .qr-inner{display:flex;align-items:center;justify-content:center;}
+.qr-lbl{font-size:5px;letter-spacing:0.08em;text-transform:uppercase;color:#888;margin-top:1px;}
+.doc-meta{text-align:right;padding-top:1px;}
+.dmr{display:flex;align-items:center;gap:5px;justify-content:flex-end;margin-bottom:3.5px;}
+.dml{font-size:6px;letter-spacing:0.1em;text-transform:uppercase;color:#888;white-space:nowrap;}
+.dmb{border:1.5px solid #1a1a1a;min-width:80px;height:17px;font-size:8.5px;font-weight:500;padding:0 5px;display:flex;align-items:center;}
+.dmb.fill{background:#1a1a1a;color:white;font-size:9.5px;letter-spacing:0.04em;justify-content:center;}
+
+/* Section label */
+.sl{font-size:6px;letter-spacing:0.14em;text-transform:uppercase;color:#888;margin:6px 0 3.5px;display:flex;align-items:center;gap:5px;}
+.sl::after{content:'';flex:1;height:0.5px;background:#ccc;}
+
+/* Fields */
+.fr{display:flex;gap:7px;margin-bottom:4.5px;}
+.f{display:flex;flex-direction:column;gap:2px;flex:1;}
+.f.w2{flex:2;}.f.w3{flex:3;}
+.fl{font-size:6px;letter-spacing:0.08em;text-transform:uppercase;color:#888;}
+.fb{border:none;border-bottom:1.5px solid #1a1a1a;height:18px;width:100%;background:transparent;}
+
+/* Checkboxes */
+.cr{display:flex;flex-wrap:wrap;gap:3.5px 10px;margin-top:2px;}
+.ci{display:flex;align-items:center;gap:4px;font-size:7.5px;}
+.cb{width:9px;height:9px;border:1.5px solid #1a1a1a;flex-shrink:0;display:inline-block;}
+
+/* Expense table */
+.et{width:100%;border-collapse:collapse;margin-top:3px;font-size:8px;}
+.et thead tr{background:#1a1a1a;color:white;}
+.et thead th{padding:3.5px 5px;text-align:left;font-size:6px;letter-spacing:0.1em;text-transform:uppercase;font-weight:500;}
+.et thead th.r{text-align:right;}
+/* Column anchor dots */
+.et thead th.ac{position:relative;}
+.et thead th.ac::after{content:'';position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:3.5px;height:3.5px;background:#1a1a1a;border-radius:50%;z-index:10;}
+.et tbody tr{border-bottom:0.75px solid #e0e0e0;}
+.et tbody tr:nth-child(even){background:#f8f8f8;}
+.et tbody td{height:18px;padding:0;}
+.et tbody td.no{width:14px;text-align:center;font-size:7px;color:#bbb;padding:0 2px;border-right:0.5px solid #e8e8e8;}
+.et tbody td.tgl{width:58px;border-right:0.5px solid #e8e8e8;}
+.et tbody td.desk{border-right:0.5px solid #e8e8e8;}
+.et tbody td.amt{width:68px;}
+/* bold separator every 5 */
+.et tbody tr:nth-child(5){border-bottom:1.5px solid #aaa;}
+.et tfoot tr{border-top:2px solid #1a1a1a;}
+.et tfoot td{padding:3.5px 5px;}
+.et tfoot .tl{text-align:right;font-size:6px;letter-spacing:0.1em;text-transform:uppercase;color:#888;}
+.et tfoot .ta{text-align:right;width:68px;font-family:'Instrument Serif',serif;font-style:italic;font-size:12px;color:#1a1a1a;}
+
+/* No-bukti */
+.nb{border:1.5px solid #ccc;padding:4px 7px;margin-top:4px;display:flex;align-items:flex-start;gap:7px;background:white;}
+.nbs{border:2px solid #b54a2f;color:#b54a2f;font-size:6px;letter-spacing:0.07em;text-transform:uppercase;padding:2px 4px;transform:rotate(-3deg);white-space:nowrap;flex-shrink:0;margin-top:2px;line-height:1.4;}
+.nblines{flex:1;display:flex;flex-direction:column;gap:4px;}
+.nbline{border-bottom:1px solid #ccc;height:13px;}
+.nbl{font-size:6px;letter-spacing:0.08em;text-transform:uppercase;color:#888;margin-bottom:2px;}
+
+/* Approval */
+.ag{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:3px;}
+.ab{border:1px solid #ccc;padding:4px 6px;}
+.ar{font-size:6px;letter-spacing:0.1em;text-transform:uppercase;color:#888;margin-bottom:22px;}
+.al{border-top:1px solid #ccc;padding-top:3px;font-size:6.5px;color:#bbb;}
+
+/* Footer */
+.ff{margin-top:7px;border-top:0.75px solid #e0e0e0;padding-top:4px;display:flex;justify-content:space-between;align-items:flex-end;}
+.fn{font-size:5.5px;color:#bbb;letter-spacing:0.04em;line-height:1.7;}
+.batch-info{font-size:5.5px;color:#ccc;text-align:right;line-height:1.7;}
+
+@media print{
+  body{background:white;}
+  .generator{display:none;}
+  .forms-container{display:block!important;}
+  .form-page{margin:0;box-shadow:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- Generator UI -->
+<div class="generator" id="generatorUI">
+  <div class="gen-title">Djuita Expense Forms</div>
+  <div class="gen-sub">Batch Generator · Print Sekaligus</div>
+
+  <div class="gen-card">
+    <div class="gen-row">
+      <div class="gen-field">
+        <div class="gen-label">Bulan</div>
+        <select class="gen-select" id="selBulan">
+          <option value="01">Januari</option>
+          <option value="02">Februari</option>
+          <option value="03">Maret</option>
+          <option value="04">April</option>
+          <option value="05">Mei</option>
+          <option value="06" selected>Juni</option>
+          <option value="07">Juli</option>
+          <option value="08">Agustus</option>
+          <option value="09">September</option>
+          <option value="10">Oktober</option>
+          <option value="11">November</option>
+          <option value="12">Desember</option>
+        </select>
+      </div>
+      <div class="gen-field">
+        <div class="gen-label">Tahun</div>
+        <input type="number" class="gen-input" id="inpTahun" value="2026" min="2024" max="2030">
+      </div>
+      <div class="gen-field">
+        <div class="gen-label">Jumlah Form</div>
+        <input type="number" class="gen-input" id="inpJumlah" value="30" min="1" max="100">
+      </div>
+      <div class="gen-field">
+        <div class="gen-label">Mulai Nomor</div>
+        <input type="number" class="gen-input" id="inpStart" value="1" min="1" max="999">
+      </div>
+    </div>
+    <div class="gen-row">
+      <div class="gen-field">
+        <div class="gen-label">Entitas Default (opsional)</div>
+        <select class="gen-select" id="selEntitas">
+          <option value="">— kosongkan, isi tangan —</option>
+          <option value="House of Djuita">House of Djuita</option>
+          <option value="PT Uchy Mitra Suksesindo">PT Uchy Mitra Suksesindo</option>
+          <option value="SIMTEK">SIMTEK</option>
+        </select>
+      </div>
+      <div class="gen-field">
+        <div class="gen-label">Baris Rincian per Form</div>
+        <select class="gen-select" id="selRows">
+          <option value="8">8 baris</option>
+          <option value="10" selected>10 baris</option>
+          <option value="12">12 baris</option>
+          <option value="15">15 baris</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="progress-bar" id="progressBar" style="display:none;">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <button class="gen-btn" onclick="generateBatch()">⚡ Generate &amp; Siapkan Print</button>
+      <button class="gen-btn ghost" onclick="clearForms()">↺ Clear</button>
+      <div>
+        <div class="preview-count" id="previewCount"></div>
+        <div class="gen-info">Form di-generate satu per satu dengan QR unik · Setelah muncul klik Print</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gen-card" id="printCard" style="display:none;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:13px;font-weight:500;color:#1a1a1a;" id="printSummary"></div>
+        <div class="gen-info" style="margin-top:3px;">Semua form siap · QR sudah ter-encode · Klik Print untuk cetak sekaligus</div>
+      </div>
+      <button class="gen-btn" id="printBtn" onclick="doPrint()">🖨 Print Semua</button>
+    </div>
+  </div>
+</div>
+
+<!-- Forms container (hidden on screen, visible on print) -->
+<div class="forms-container" id="formsContainer"></div>
+
+<script>
+const BULAN_NAMA = ['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function pad(n, len=3) { return String(n).padStart(len,'0'); }
+
+function makeDocNo(tahun, bulan, seq) {
+  return `EXP-${tahun}${bulan}-${pad(seq)}`;
+}
+
+function makeQRData(docNo, entitas, tahun, bulan) {
+  return JSON.stringify({
+    doc: docNo,
+    bot: 'DjuitaReimburseBot',
+    ent: entitas || '',
+    per: `${BULAN_NAMA[parseInt(bulan)]} ${tahun}`,
+  });
+}
+
+function makeFormHTML(docNo, entitas, periode, nRows, idx) {
+  // Build rows
+  let rows = '';
+  for (let i = 1; i <= nRows; i++) {
+    const sep = i === 5 ? ' style="border-bottom:1.5px solid #aaa;"' : '';
+    rows += `<tr${sep}>
+      <td class="no">${i}</td>
+      <td class="tgl"></td>
+      <td class="desk"></td>
+      <td class="amt"></td>
+    </tr>`;
+  }
+
+  const entitasChecks = [
+    'House of Djuita',
+    'PT Uchy Mitra Suksesindo',
+    'SIMTEK',
+    'Lainnya',
+  ].map(e => {
+    const checked = entitas && e === entitas
+      ? ' style="background:#1a1a1a;"'
+      : '';
+    return `<span class="ci"><span class="cb"${checked}></span> ${e}</span>`;
+  }).join('');
+
+  return `
+  <div class="form-page" id="fp-${idx}">
+    <div class="anchor tl"></div>
+    <div class="anchor tr"></div>
+    <div class="anchor bl"></div>
+    <div class="anchor br"></div>
+
+    <div class="hdr">
+      <div>
+        <div class="brand">House of Djuita</div>
+        <div class="brand-sub">Form Pengeluaran Operasional</div>
+      </div>
+      <div class="hdr-right">
+        <div class="doc-meta">
+          <div class="dmr">
+            <span class="dml">No. Dokumen</span>
+            <div class="dmb fill">${docNo}</div>
+          </div>
+          <div class="dmr">
+            <span class="dml">Periode</span>
+            <div class="dmb">${periode}</div>
+          </div>
+          <div class="dmr">
+            <span class="dml">Entitas</span>
+            <div class="dmb" style="font-size:7.5px;min-width:80px;">${entitas || ''}</div>
+          </div>
+        </div>
+        <div class="qr-zone">
+          <div class="qr-inner" id="qr-${idx}"></div>
+          <div class="qr-lbl">Scan → Bot</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sl">Informasi Pemohon</div>
+    <div class="fr">
+      <div class="f w3"><div class="fl">Nama Lengkap</div><div class="fb"></div></div>
+      <div class="f w2"><div class="fl">Jabatan / Tim</div><div class="fb"></div></div>
+    </div>
+
+    <div class="sl">Entitas</div>
+    <div class="cr">${entitasChecks}</div>
+
+    <div class="sl">Kategori Pengeluaran</div>
+    <div class="cr">
+      <span class="ci"><span class="cb"></span> Transportasi</span>
+      <span class="ci"><span class="cb"></span> Makan &amp; Minum</span>
+      <span class="ci"><span class="cb"></span> Perlengkapan Produksi</span>
+      <span class="ci"><span class="cb"></span> Bahan Baku / Material</span>
+      <span class="ci"><span class="cb"></span> Komunikasi &amp; Internet</span>
+      <span class="ci"><span class="cb"></span> Alat Tulis &amp; Percetakan</span>
+      <span class="ci"><span class="cb"></span> Pengiriman / Kurir</span>
+      <span class="ci"><span class="cb"></span> Parkir &amp; Tol</span>
+      <span class="ci"><span class="cb"></span> Lainnya: ___________________</span>
+    </div>
+
+    <div class="sl">Rincian Pengeluaran</div>
+    <table class="et">
+      <thead>
+        <tr>
+          <th style="width:14px;">#</th>
+          <th class="ac" style="width:58px;">Tgl (DD/MM/YY)</th>
+          <th class="ac">Deskripsi / Keterangan</th>
+          <th class="ac r" style="width:68px;">Jumlah (Rp)</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="tl">Total</td>
+          <td class="ta">Rp __________</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="sl">Bukti Pengeluaran</div>
+    <div class="cr">
+      <span class="ci"><span class="cb"></span> Struk / Nota terlampir</span>
+      <span class="ci"><span class="cb"></span> Foto struk (kirim via bot)</span>
+      <span class="ci"><span class="cb"></span> Invoice terlampir</span>
+      <span class="ci"><span class="cb"></span> Tidak ada bukti →</span>
+    </div>
+    <div class="nb">
+      <div class="nbs">Tanpa<br>Bukti</div>
+      <div style="flex:1;">
+        <div class="nbl">Alasan tidak ada bukti (wajib):</div>
+        <div class="nblines"><div class="nbline"></div><div class="nbline"></div></div>
+      </div>
+    </div>
+
+    <div class="sl">Metode Pengembalian</div>
+    <div class="fr" style="align-items:flex-end;">
+      <div class="f">
+        <div class="cr">
+          <span class="ci"><span class="cb"></span> Transfer Bank</span>
+          <span class="ci"><span class="cb"></span> Tunai</span>
+          <span class="ci"><span class="cb"></span> Potong Gaji</span>
+        </div>
+      </div>
+      <div class="f w2"><div class="fl">Bank / e-Wallet</div><div class="fb"></div></div>
+      <div class="f w2"><div class="fl">No. Rekening</div><div class="fb"></div></div>
+    </div>
+
+    <div class="sl">Tanda Tangan</div>
+    <div class="ag">
+      <div class="ab"><div class="ar">Diajukan Oleh</div><div class="al">Nama &amp; TTD</div></div>
+      <div class="ab"><div class="ar">Disetujui Oleh</div><div class="al">Manager / Direktur</div></div>
+      <div class="ab"><div class="ar">Dibayarkan Oleh</div><div class="al">Keuangan</div></div>
+    </div>
+
+    <div class="ff">
+      <div class="fn">
+        House of Djuita · Form Pengeluaran Operasional · Dokumen Internal<br>
+        Foto form → kirim ke Telegram @DjuitaReimburseBot · Scan QR untuk submit digital
+      </div>
+      <div class="batch-info">
+        ${docNo}<br>
+        ${periode} · Form ${idx}
+      </div>
+    </div>
+  </div>`;
+}
+
+async function generateBatch() {
+  const tahun   = document.getElementById('inpTahun').value;
+  const bulan   = document.getElementById('selBulan').value;
+  const jumlah  = parseInt(document.getElementById('inpJumlah').value) || 30;
+  const start   = parseInt(document.getElementById('inpStart').value) || 1;
+  const entitas = document.getElementById('selEntitas').value;
+  const nRows   = parseInt(document.getElementById('selRows').value) || 10;
+  const periode = `${BULAN_NAMA[parseInt(bulan)]} ${tahun}`;
+
+  const container = document.getElementById('formsContainer');
+  container.innerHTML = '';
+  container.classList.remove('visible');
+
+  const progressBar  = document.getElementById('progressBar');
+  const progressFill = document.getElementById('progressFill');
+  const previewCount = document.getElementById('previewCount');
+  progressBar.style.display = 'block';
+
+  // Generate HTML for all forms first
+  let allHTML = '';
+  for (let i = 0; i < jumlah; i++) {
+    const seq    = start + i;
+    const docNo  = makeDocNo(tahun, bulan, seq);
+    allHTML += makeFormHTML(docNo, entitas, periode, nRows, i+1);
+    progressFill.style.width = `${Math.round((i+1)/jumlah*50)}%`;
+    previewCount.textContent = `Menyiapkan form ${i+1}/${jumlah}…`;
+    if (i % 5 === 0) await new Promise(r => setTimeout(r, 0)); // yield
+  }
+
+  container.innerHTML = allHTML;
+  container.classList.add('visible');
+
+  // Generate QR codes
+  for (let i = 0; i < jumlah; i++) {
+    const seq   = start + i;
+    const docNo = makeDocNo(tahun, bulan, seq);
+    const qrEl  = document.getElementById(`qr-${i+1}`);
+    if (!qrEl) continue;
+    qrEl.innerHTML = '';
+    new QRCode(qrEl, {
+      text: makeQRData(docNo, entitas, tahun, bulan),
+      width: 72, height: 72,
+      colorDark: '#000000', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+    progressFill.style.width = `${50 + Math.round((i+1)/jumlah*50)}%`;
+    previewCount.textContent = `QR: ${i+1}/${jumlah}`;
+    if (i % 3 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+
+  progressBar.style.display = 'none';
+  previewCount.textContent  = `✓ ${jumlah} form siap cetak`;
+
+  const printCard    = document.getElementById('printCard');
+  const printSummary = document.getElementById('printSummary');
+  printCard.style.display = 'block';
+  printSummary.textContent =
+    `${jumlah} form · ${periode} · No. ${makeDocNo(tahun,bulan,start)} — ${makeDocNo(tahun,bulan,start+jumlah-1)}`;
+}
+
+function doPrint() {
+  // Make forms visible for print
+  document.getElementById('formsContainer').style.display = 'block';
+  setTimeout(() => {
+    window.print();
+    setTimeout(() => {
+      document.getElementById('formsContainer').classList.contains('visible')
+        ? null : document.getElementById('formsContainer').style.display = 'none';
+    }, 1000);
+  }, 200);
+}
+
+function clearForms() {
+  document.getElementById('formsContainer').innerHTML = '';
+  document.getElementById('formsContainer').classList.remove('visible');
+  document.getElementById('printCard').style.display = 'none';
+  document.getElementById('previewCount').textContent = '';
+  document.getElementById('progressFill').style.width = '0%';
+}
+</script>
+</body>
+</html>
